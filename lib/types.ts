@@ -533,6 +533,111 @@ export type ChartMarket = {
   items: ChartItem[];
 };
 
+/** PT-스윙 보유 한 줄 (Project_1 paper_trading/pt_swing.load_view) — 수익률은 매수 비용 · 배당 포함. */
+export type SwingPosition = {
+  ticker: string;
+  company: string | null;
+  sector: string | null;
+  strategy: string | null;
+  ccs: number | null;
+  entry_date: string;
+  entry_price: number | null;
+  price: number | null;
+  price_date: string | null;
+  shares: number | null;
+  value: number | null;
+  return: number | null;
+  spy_return: number | null;
+  dividends: number | null;
+  bars_held: number;
+  /** 만기(시가 매도)까지 남은 거래일 */
+  bars_left: number;
+  /** 만기 예정일 — 이날 시가에 판다 (NYSE 휴장일 반영) */
+  exit_date: string | null;
+};
+
+export type SwingClosed = {
+  ticker: string;
+  sector: string | null;
+  strategy: string | null;
+  ccs: number | null;
+  entry_date: string;
+  exit_date: string;
+  entry_price: number | null;
+  exit_price: number | null;
+  shares: number | null;
+  return: number | null;
+  spy_return: number | null;
+  vs_spy: number | null;
+  pnl: number | null;
+  /** '만기(+3.1%)' · '거래 끊김(−2.0%)' */
+  reason: string | null;
+  dividends: number | null;
+  holding_bars: number | null;
+};
+
+/** 다음 거래일 시가 주문 (account.json pending). */
+export type SwingOrder = {
+  side: "BUY" | "SELL";
+  ticker: string;
+  reason: string | null;
+  strategy: string | null;
+  sector: string | null;
+  score: number | null;
+  signal_close: number | null;
+  signal_date: string | null;
+};
+
+/** 마지막 밤 실행 — 그날 시가 체결 · 취소 · 분할/배당 · 후보 (account_engine.last_run_record). */
+export type SwingRun = {
+  date: string | null;
+  buys: { ticker: string; entry_price?: number; shares?: number; spent?: number; strategy?: string | null }[];
+  sells: { ticker: string; exit_price?: number; return_pct?: number; dollar_pnl?: number; exit_reason?: string }[];
+  cancelled: { ticker: string; side?: string; cancel_reason?: string }[];
+  candidates?: { ticker: string; score?: number; strategy?: string | null; sector?: string; close?: number }[];
+  actions: string[];
+  regime: string | null;
+  skip: string | null;
+  pool: number | null;
+};
+
+/**
+ * PT-스윙 — 2달 스윙 시험 계좌 (2026-11-29, Project_1 dashboard.swing_block). 관리자 내계좌 › PT-스윙 탭만 쓴다.
+ * accounts 와 따로 둔다 — 목록 · 차트 · 종목 페이지의 '보유' 표시에 섞이지 않게.
+ */
+export type Swing = {
+  key: string;
+  label: string;
+  version: string | null;
+  rules: string;
+  max_positions: number;
+  hold_bars: number;
+  initial: number;
+  start: string | null;
+  first_buy: string | null;
+  bar_date: string | null;
+  equity: number | null;
+  cash: number | null;
+  return: number | null;
+  spy_equity: number | null;
+  spy_return: number | null;
+  mdd: number | null;
+  spy_mdd: number | null;
+  curve: CurvePoint[];
+  positions: SwingPosition[];
+  orders: SwingOrder[];
+  last_run: SwingRun | null;
+  trades: {
+    count: number;
+    wins: number;
+    win_rate: number | null;
+    avg_return: number | null;
+    avg_vs_spy: number | null;
+    beat_spy: number | null;
+  };
+  closed: SwingClosed[];
+};
+
 export type Dashboard = {
   schema: number;
   generated_at: string;
@@ -541,6 +646,8 @@ export type Dashboard = {
   repo: string;
   max_positions: number;
   accounts: Account[];
+  /** PT-스윙 2달 스윙 시험 계좌 (2026-11-29 부터, 계좌 파일이 생기기 전엔 null). */
+  swing?: Swing | null;
   candidates: Candidate[];
   charts: ChartMarket[];
   /** 후보·보유·차트 종목의 정보 (종목 상세 페이지용, 2026-10-16 부터). */

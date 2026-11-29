@@ -16,11 +16,20 @@ function niceStep(range: number): number {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * pow;
 }
 
-/** PT-1 $5,000 계좌와 같은 날 SPY 를 샀을 때의 평가액 — 한 축, 두 줄, 십자선 툴팁. */
-export function EquityChart({ curve, initial, live = false }: { curve: CurvePoint[]; initial: number; live?: boolean }) {
+/**
+ * PT-1 $5,000 계좌와 같은 날 SPY 를 샀을 때의 평가액 — 한 축, 두 줄, 십자선 툴팁.
+ * name · short = 계좌 줄 이름 (기본 PT-1 — PT-스윙 화면이 바꿔 쓴다, 2026-11-29).
+ */
+export function EquityChart({ curve, initial, live = false, name, short = "PT-1" }: {
+  curve: CurvePoint[];
+  initial: number;
+  live?: boolean;
+  name?: string;
+  short?: string;
+}) {
   const { lang, t } = useT();
   const SERIES = [
-    { key: "equity" as const, label: t.equity.acct, short: "PT-1", color: "var(--series-1)" },
+    { key: "equity" as const, label: name ?? t.equity.acct, short, color: "var(--series-1)" },
     { key: "spy" as const, label: t.equity.spy, short: "SPY", color: "var(--series-2)" },
   ];
   const { ref, width } = useWidth<HTMLDivElement>();
@@ -114,7 +123,7 @@ export function EquityChart({ curve, initial, live = false }: { curve: CurvePoin
         height={HEIGHT}
         viewBox={`0 0 ${width} ${HEIGHT}`}
         role="img"
-        aria-label={t.equity.aria(usd(pts[last].equity, 0), usd(pts[last].spy, 0))}
+        aria-label={t.equity.aria(usd(pts[last].equity, 0), usd(pts[last].spy, 0)).replace("PT-1", short)}
         tabIndex={0}
         onKeyDown={onKey}
         onBlur={() => setHover(null)}

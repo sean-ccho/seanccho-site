@@ -34,10 +34,11 @@ export function isApiPath(path: string): boolean {
 }
 
 /**
- * 관리자만 여는 주소 — 내계좌 묶음 전부(내 계좌 · 관심종목 · PT-1 · PT 거래로그) + 관리. 예측 모델은 2026-11-17 부터 공개.
- * PT-1 · PT 거래로그도 2026-11-24 부터 관리자만 (사용자: "다른사람들은 내계좌탭이 아예 안보이게").
+ * 관리자만 여는 주소 — 내계좌 묶음 전부(내 계좌 · 관심종목 · PT-1 · PT-스윙 · PT 거래로그) + 관리. 예측 모델은 2026-11-17 부터 공개.
+ * PT-1 · PT 거래로그도 2026-11-24 부터 관리자만 (사용자: "다른사람들은 내계좌탭이 아예 안보이게"). PT-스윙은 2026-11-29 추가.
  */
-export const ADMIN_PATHS = ["/quant/account", "/quant/watchlist", "/quant/pt1", "/quant/trades", "/quant/admin"] as const;
+export const ADMIN_PATHS = ["/quant/account", "/quant/watchlist", "/quant/pt1", "/quant/swing", "/quant/trades",
+  "/quant/admin"] as const;
 
 export const LOGIN_PATH = "/quant/login";
 

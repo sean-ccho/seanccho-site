@@ -3,14 +3,16 @@ import type { Dict } from "@/lib/i18n";
 
 /**
  * 내계좌 아래 탭 (2026-10-29) — 계좌 화면을 스크리너·차트·분석 메뉴와 떼어 한 묶음으로.
- * 네 탭 모두 관리자만 (2026-11-24 — 그 전엔 PT-1·PT 거래로그는 공개). 자물쇠는 실제 돈(앞 둘) 표시.
+ * 모든 탭이 관리자만 (2026-11-24 — 그 전엔 PT-1·PT 거래로그는 공개). 자물쇠는 실제 돈(앞 둘) 표시.
  * 예측 모델은 2026-11-16 매수 후보 아래 탭으로 옮겼다 (PickTabs).
+ * PT-스윙(2달 스윙 시험 계좌)은 2026-11-29 PT-1 옆에.
  * 위 메뉴의 '내계좌'는 이 주소들 어디에서든 켜진다 (QuantNav).
  */
 export const ACCOUNT_TABS = [
   { key: "account", href: "/quant/account", lock: true },
   { key: "watchlist", href: "/quant/watchlist", lock: true },
   { key: "pt1", href: "/quant/pt1", lock: false },
+  { key: "swing", href: "/quant/swing", lock: false },
   { key: "trades", href: "/quant/trades", lock: false },
 ] as const;
 
@@ -18,7 +20,8 @@ export type AccountTab = (typeof ACCOUNT_TABS)[number]["key"];
 
 export function AccountTabs({ current, t }: { current: AccountTab; t: Dict }) {
   return (
-    <nav aria-label={t.nav.acctMenu} className="sub-tabs">
+    // 탭 5개 (PT-스윙 추가, 2026-11-29) — 폰에서 '관심종/목' · 'PT 거래로/그' 처럼 낱말 중간에서 끊기지 않게 글자 길이만큼 (--fit)
+    <nav aria-label={t.nav.acctMenu} className="sub-tabs sub-tabs--fit">
       {ACCOUNT_TABS.map((tab) => (
         // 관리자 페이지는 미리 읽지 않는다 · 실제 돈(앞 둘)은 자물쇠로 구분
         <Link key={tab.key} href={tab.href} aria-current={tab.key === current ? "page" : undefined}
