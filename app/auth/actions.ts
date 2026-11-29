@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { isAdminPath, loginHref, requestOrigin, safeNext } from "@/lib/authPaths";
+import { isAdminPath, LOGIN_PATH, loginHref, loginRequired, requestOrigin, safeNext } from "@/lib/authPaths";
 import { createSupabase } from "@/lib/supabase/server";
 
 /**
@@ -31,7 +31,10 @@ export async function signInWithGoogle(form: FormData): Promise<void> {
   redirect(data.url);
 }
 
-/** 로그아웃 — 이 브라우저만 (다른 기기의 로그인은 그대로). 관리자 화면에서 나가면 오늘 화면으로. */
+/**
+ * 로그아웃 — 이 브라우저만 (다른 기기의 로그인은 그대로). 사이트 전체가 로그인 뒤라 (2026-11-29) 바로 로그인 화면으로 —
+ * 다시 로그인하면 보던 화면으로 (관리자 화면이었으면 오늘 화면으로).
+ */
 export async function signOut(form: FormData): Promise<void> {
   const next = safeNext(form.get("next"));
   const supabase = await createSupabase();
@@ -39,5 +42,6 @@ export async function signOut(form: FormData): Promise<void> {
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) console.error("[auth] signOut", error.message);
   }
-  redirect(isAdminPath(next) ? "/quant" : next);
+  const back = isAdminPath(next) || next.startsWith(LOGIN_PATH) ? "/quant" : next;
+  redirect(loginRequired() ? loginHref(back) : back);
 }

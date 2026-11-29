@@ -14120,6 +14120,11 @@ a.vm-src__b--post:hover {
   }
 }
 
+/* 로그인 전 머리 (2026-11-29 사이트 전체 로그인) — 이름 · 언어 버튼만 */
+.q-shell .site-header__inner--guest > .lang-toggle {
+  margin-left: auto;
+}
+
 /* /quant/login — 가운데 카드 하나 */
 .login-page {
   display: grid;

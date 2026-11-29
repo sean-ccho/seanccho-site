@@ -42,7 +42,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   const enabled = loginEnabled();
   // 관리자 화면으로 가려던 회원 (주소에 denied 가 없어도 next 가 관리자 화면이면 같은 안내)
   const denied = !!viewer && viewer.role !== "admin" && (one(sp.denied) === "1" || isAdminPath(next));
-  if (viewer?.role === "admin" && !errorKind && next !== LOGIN_PATH) redirect(next);
+  // 이미 로그인돼 있으면 바로 next 로 — 관리자는 어디든, 회원은 관리자 화면이 아니면 (2026-11-29 사이트 전체 로그인)
+  if (viewer && !denied && !errorKind && next !== LOGIN_PATH) redirect(next);
 
   const googleButton = (label: string) => (
     <form action={signInWithGoogle}>
@@ -80,9 +81,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
             <div className="login-actions">{googleButton(A.google)}</div>
           </>
         )}
-        <p className="small login-back">
-          <Link href="/quant">{A.back} →</Link>
-        </p>
+        {/* 로그인 전엔 갈 곳이 없다 (2026-11-29 사이트 전체 로그인 — 오늘 화면도 로그인 화면으로 돌아온다) */}
+        {viewer && (
+          <p className="small login-back">
+            <Link href="/quant">{A.back} →</Link>
+          </p>
+        )}
       </section>
     </main>
   );

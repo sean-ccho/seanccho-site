@@ -1,6 +1,34 @@
+import { supabaseEnv } from "./supabase/env";
+
 /**
  * 로그인 관련 주소 (2026-11-20) — proxy.ts · 서버 액션 · 화면이 같이 쓴다 (proxy 에서도 쓰므로 server-only 아님).
  */
+
+/**
+ * 사이트 전체 로그인 (2026-11-29, 사용자: "우리웹사이트 전체적으로 로그인없으면 못들어오게") — 로그인 안 한 사람은
+ * 로그인 화면만 본다. 그 전엔 관리자 화면(ADMIN_PATHS)만 로그인이 필요했고 나머지는 누구나 봤다.
+ * Vercel(운영 · 미리보기)에서는 늘 켜져 있다 — Supabase 환경변수가 빠져도 열리지 않고 로그인 화면이 '설정 안 됨'을 보여 준다.
+ * 내 Mac 에서 Supabase 환경변수 없이 돌릴 때만 꺼진다 (로그인할 방법이 없어 아무것도 못 보게 되니까).
+ */
+export function loginRequired(): boolean {
+  return process.env.VERCEL === "1" || supabaseEnv() !== null;
+}
+
+/**
+ * 로그인 없이 여는 주소 — 로그인 화면 · 구글에서 돌아오는 곳 · 자기 비밀 키로 따로 막는 API(Vercel 크론 · Project_1 CI) ·
+ * 방문 기록(받기만 하고 아무것도 안 돌려준다 — 로그인 화면 방문도 관리 › 방문자에 남게).
+ * 링크 미리보기 그림 · robots.txt · 아이콘 같은 파일은 proxy.ts matcher 에서 아예 빠진다.
+ */
+const PUBLIC_PATHS = ["/quant/login", "/auth", "/api/keepalive", "/api/revalidate", "/api/visit"] as const;
+
+export function isPublicPath(path: string): boolean {
+  const p = path.split(/[?#]/, 1)[0];
+  return PUBLIC_PATHS.some((base) => p === base || p.startsWith(`${base}/`));
+}
+
+export function isApiPath(path: string): boolean {
+  return path === "/api" || path.startsWith("/api/");
+}
 
 /**
  * 관리자만 여는 주소 — 내계좌 묶음 전부(내 계좌 · 관심종목 · PT-1 · PT 거래로그) + 관리. 예측 모델은 2026-11-17 부터 공개.
@@ -37,11 +65,12 @@ export function requestOrigin(h: Headers): string | null {
   return `${proto}://${host}`;
 }
 
-/** 로그인 화면 주소 ('/quant/login?next=…' · 관리자가 아니면 denied=1). */
+/** 로그인 화면 주소 ('/quant/login?next=…' · 관리자가 아니면 denied=1). 첫 화면('/')은 어차피 /quant 로 가니 바로 /quant. */
 export function loginHref(next: string, opts: { denied?: boolean; error?: string } = {}): string {
   const q = new URLSearchParams();
   if (opts.denied) q.set("denied", "1");
   if (opts.error) q.set("error", opts.error);
-  q.set("next", safeNext(next));
+  const to = safeNext(next);
+  q.set("next", to === "/" ? "/quant" : to);
   return `${LOGIN_PATH}?${q.toString()}`;
 }

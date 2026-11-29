@@ -19,6 +19,7 @@ import type { DsFile } from "@/lib/dataStatus";
 import { getT } from "@/lib/lang";
 import { NO_INDEX, QUANT_INDEXABLE } from "@/lib/siteUrl";
 import { getViewer, loginEnabled, viewerInfo } from "@/lib/viewer";
+import { loginRequired } from "@/lib/authPaths";
 
 /** 검색 결과에 나오는 설명 (2026-11-25 검색 노출을 켤 때). 페이지가 따로 정하면 그쪽이 이긴다 (종목 페이지). */
 const DESCRIPTION = {
@@ -51,8 +52,30 @@ function minutesSince(iso: string): number {
 
 const STALE_MIN = 26 * 60; // 매일 새벽 실행 — 26시간 넘게 안 바뀌면 그날 실행이 실패한 것
 
+/** 토스식 글꼴 (2026-11-06) — Pretendard, 쓰는 글자 묶음만 받는 나눔 파일 (globals.css --font-sans 가 먼저 찾는다) */
+const PRETENDARD = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css";
+
 export default async function QuantLayout({ children }: { children: React.ReactNode }) {
   const [data, { lang, t }, mark, ds, viewer] = await Promise.all([getDashboardCore(), getT(), getLiveMark(), getDataStatus(), getViewer()]);
+  // 로그인 안 한 사람 (2026-11-29 사이트 전체 로그인) — proxy.ts 가 로그인 화면 말고는 다 막으니 여기 오는 건 로그인 화면뿐.
+  // 메뉴 · 시세 띠 · 자료 시각 · 종목 찾기 · 아래 탭 없이 이름 · 언어 버튼만 (로그인 전엔 자료가 하나도 안 보이게).
+  if (!viewer && loginRequired()) {
+    return (
+      <div className="q-shell">
+        <link rel="stylesheet" precedence="default" href={PRETENDARD} />
+        <header className="site-header">
+          <div className="container site-header__inner site-header__inner--guest">
+            <span className="brand">
+              <BrandMark />
+              <span>PT-1</span>
+            </span>
+            <LangToggle />
+          </div>
+        </header>
+        {children}
+      </div>
+    );
+  }
   // '내계좌' 메뉴 · 아래 탭 · '+ 매수' 버튼은 관리자로 로그인한 사람만 (2026-11-24, 사용자: "다른사람들은 내계좌탭이 아예 안보이게").
   // 다른 방문자 · 회원에겐 내계좌 묶음(내 계좌 · 관심종목 · PT-1 · PT 거래로그)이 아예 안 보인다 — 그 전엔 공개 PT-1 로 보냈다.
   const admin = viewer?.role === "admin";
@@ -80,9 +103,7 @@ export default async function QuantLayout({ children }: { children: React.ReactN
     : L.statusShort(live.at);
   return (
     <div className="q-shell">
-      {/* 토스식 글꼴 (2026-11-06) — Pretendard, 쓰는 글자 묶음만 받는 나눔 파일 (globals.css --font-sans 가 먼저 찾는다) */}
-      <link rel="stylesheet" precedence="default"
-        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+      <link rel="stylesheet" precedence="default" href={PRETENDARD} />
       <header className="site-header">
         <div className="container site-header__inner">
           <Link href="/" className="brand">
