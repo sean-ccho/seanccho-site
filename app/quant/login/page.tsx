@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signInWithGoogle, signOut } from "@/app/auth/actions";
+import { ME_TEXT } from "@/content/legal";
 import { isAdminPath, LOGIN_PATH, safeNext } from "@/lib/authPaths";
 import { getT } from "@/lib/lang";
 import { getViewer, loginEnabled } from "@/lib/viewer";
@@ -35,8 +36,9 @@ function GoogleMark() {
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Search }) {
-  const [{ t }, sp, viewer] = await Promise.all([getT(), searchParams, getViewer()]);
+  const [{ lang, t }, sp, viewer] = await Promise.all([getT(), searchParams, getViewer()]);
   const A = t.auth;
+  const M = ME_TEXT[lang];
   const next = safeNext(one(sp.next));
   const errorKind = one(sp.error);
   const enabled = loginEnabled();
@@ -76,8 +78,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
           </>
         ) : (
           <>
+            {/* 회원 탈퇴 뒤 (2026-11-29, app/quant/me/actions.ts) */}
+            {one(sp.bye) === "1" && <p className="form-msg form-msg--good" role="status">{M.bye}</p>}
             <p>{A.lead}</p>
-            {errorKind && <p className="form-msg form-msg--bad" role="alert">{errorKind === "off" ? A.errOff : A.errFailed}</p>}
+            {errorKind &&<p className="form-msg form-msg--bad" role="alert">{errorKind === "off" ? A.errOff : A.errFailed}</p>}
             <div className="login-actions">{googleButton(A.google)}</div>
           </>
         )}
@@ -87,6 +91,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
             <Link href="/quant">{A.back} →</Link>
           </p>
         )}
+        {/* 로그인 전에도 열리는 두 페이지 (2026-11-29 — 구글 로그인 앱 게시에 필요) */}
+        <p className="small muted login-legal">
+          <Link href="/quant/privacy">{M.privacy}</Link>
+          {" · "}
+          <Link href="/quant/terms">{M.terms}</Link>
+        </p>
       </section>
     </main>
   );

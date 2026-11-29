@@ -18,8 +18,11 @@ export function loginRequired(): boolean {
  * 로그인 없이 여는 주소 — 로그인 화면 · 구글에서 돌아오는 곳 · 자기 비밀 키로 따로 막는 API(Vercel 크론 · Project_1 CI) ·
  * 방문 기록(받기만 하고 아무것도 안 돌려준다 — 로그인 화면 방문도 관리 › 방문자에 남게).
  * 링크 미리보기 그림 · robots.txt · 아이콘 같은 파일은 proxy.ts matcher 에서 아예 빠진다.
+ * 개인정보처리방침 · 이용약관 (2026-11-29) — 구글 로그인 앱을 게시하려면 로그인 없이 열려야 한다.
  */
-const PUBLIC_PATHS = ["/quant/login", "/auth", "/api/keepalive", "/api/revalidate", "/api/visit"] as const;
+const PUBLIC_PATHS = [
+  "/quant/login", "/quant/privacy", "/quant/terms", "/auth", "/api/keepalive", "/api/revalidate", "/api/visit",
+] as const;
 
 export function isPublicPath(path: string): boolean {
   const p = path.split(/[?#]/, 1)[0];

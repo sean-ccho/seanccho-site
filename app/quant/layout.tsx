@@ -20,6 +20,7 @@ import { getT } from "@/lib/lang";
 import { NO_INDEX, QUANT_INDEXABLE } from "@/lib/siteUrl";
 import { getViewer, loginEnabled, viewerInfo } from "@/lib/viewer";
 import { loginRequired } from "@/lib/authPaths";
+import { ME_TEXT } from "@/content/legal";
 
 /** 검색 결과에 나오는 설명 (2026-11-25 검색 노출을 켤 때). 페이지가 따로 정하면 그쪽이 이긴다 (종목 페이지). */
 const DESCRIPTION = {
@@ -167,6 +168,11 @@ export default async function QuantLayout({ children }: { children: React.ReactN
         <div className="container q-footer__inner">
           <p>{t.footer.disclaimer}</p>
           <p>{t.footer.sources}</p>
+          <p>
+            <Link href="/quant/privacy">{ME_TEXT[lang].privacy}</Link>
+            {" · "}
+            <Link href="/quant/terms">{ME_TEXT[lang].terms}</Link>
+          </p>
           {data && <p>{t.footer.generated(fmtDateTime(data.generated_at, lang))}</p>}
         </div>
       </footer>

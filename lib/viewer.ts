@@ -73,6 +73,13 @@ export async function requireAdmin(next: string): Promise<Viewer> {
   return viewer;
 }
 
+/** 로그인한 사람이면 누구나 (회원 · 관리자) — 아니면 로그인 화면으로 (2026-11-29 내 정보 화면). */
+export async function requireMember(next: string): Promise<Viewer> {
+  const viewer = await getViewer();
+  if (!viewer) redirect(loginHref(next));
+  return viewer;
+}
+
 export function viewerInfo(viewer: Viewer | null): ViewerInfo | null {
   if (!viewer) return null;
   const { id: _id, ...info } = viewer;

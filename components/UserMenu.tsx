@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { signOut } from "@/app/auth/actions";
+import { ME_TEXT } from "@/content/legal";
 import { LOGIN_PATH } from "@/lib/authPaths";
 import type { ViewerInfo } from "@/lib/viewer";
 import { useT } from "./LangProvider";
@@ -32,7 +33,7 @@ function Avatar({ viewer, size }: { viewer: ViewerInfo; size: number }) {
  * enabled=false (Vercel 에 Supabase 환경변수 없음) 면 아무것도 안 그린다.
  */
 export function UserMenu({ viewer, enabled }: { viewer: ViewerInfo | null; enabled: boolean }) {
-  const { t } = useT();
+  const { lang, t } = useT();
   const pathname = usePathname() || "/quant";
   const pop = useRef<HTMLDivElement>(null);
   if (!enabled) return null;
@@ -61,12 +62,12 @@ export function UserMenu({ viewer, enabled }: { viewer: ViewerInfo | null; enabl
             <span className={`badge user-role user-role--${viewer.role}`}>{admin ? t.auth.roleAdmin : t.auth.roleUser}</span>
           </div>
         </div>
-        {admin && (
-          <nav className="user-pop__links" aria-label={t.auth.menu}>
-            <Link href="/quant/account" prefetch={false} onClick={close}>{t.auth.toAccount}</Link>
-            <Link href="/quant/admin" prefetch={false} onClick={close}>{t.auth.toAdmin}</Link>
-          </nav>
-        )}
+        <nav className="user-pop__links" aria-label={t.auth.menu}>
+          {admin && <Link href="/quant/account" prefetch={false} onClick={close}>{t.auth.toAccount}</Link>}
+          {admin && <Link href="/quant/admin" prefetch={false} onClick={close}>{t.auth.toAdmin}</Link>}
+          {/* 내 정보 · 회원 탈퇴 (2026-11-29) — 회원 · 관리자 모두 */}
+          <Link href="/quant/me" prefetch={false} onClick={close}>{ME_TEXT[lang].menu}</Link>
+        </nav>
         <form action={signOut} className="user-pop__out">
           <input type="hidden" name="next" value={pathname} />
           <button type="submit" className="btn btn--small">{t.auth.logout}</button>

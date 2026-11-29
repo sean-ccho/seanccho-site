@@ -14125,6 +14125,100 @@ a.vm-src__b--post:hover {
   margin-left: auto;
 }
 
+/* 개인정보처리방침 · 이용약관 (2026-11-29, components/LegalPage.tsx) — 읽기 좋은 폭의 글 한 장 */
+.legal-page {
+  max-width: 760px;
+}
+
+.legal-doc {
+  display: grid;
+  gap: 20px;
+  line-height: 1.65;
+}
+
+.legal-doc p {
+  margin: 0;
+}
+
+.legal-doc h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+
+.legal-doc ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+
+/* 내 정보 · 회원 탈퇴 (2026-11-29, app/quant/me) */
+.me-page {
+  max-width: 640px;
+  display: grid;
+  gap: 16px;
+}
+
+.me-card {
+  display: grid;
+  gap: 12px;
+}
+
+.me-card h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.me-card p {
+  margin: 0;
+}
+
+.me-info {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 20px;
+  margin: 0;
+}
+
+.me-info dt {
+  color: var(--muted);
+}
+
+.me-info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.me-delete {
+  display: grid;
+  gap: 12px;
+}
+
+.me-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.me-check input {
+  width: 18px;
+  height: 18px;
+}
+
+.login-legal {
+  margin: 0;
+}
+
 /* /quant/login — 가운데 카드 하나 */
 .login-page {
   display: grid;
