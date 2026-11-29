@@ -14067,6 +14067,22 @@ a.vm-src__b--post:hover {
   color: var(--ink-2);
 }
 
+/* 승인 대기 (2026-11-29 가입 승인) */
+.user-role--pending {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+/* 관리 › 회원 — 승인 대기 줄 (맨 위) · 승인 / 거절 버튼 */
+.adm-users__pending td {
+  background: var(--warn-bg);
+}
+
+.adm-users__decide {
+  display: inline-flex;
+  gap: 6px;
+}
+
 .user-pop__links {
   display: grid;
   margin: 12px -6px 0;

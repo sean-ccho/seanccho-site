@@ -10,10 +10,16 @@ import { createSupabase } from "./supabase/server";
  * 지금 보는 사람 (2026-11-20) — 구글 로그인(Supabase) + 등급(profiles.role). Next 16 가이드의 DAL:
  * 진짜 확인은 데이터 바로 옆(페이지 · 서버 액션)에서 — proxy.ts 는 로그인 화면으로 먼저 보내 주는 1차 거름망일 뿐이다.
  * 등급은 매번 DB 에서 읽는다 (JWT 에 넣지 않음) → 관리 › 회원 탭에서 바꾸면 바로 반영.
- * DB 를 못 읽으면(프로젝트 멈춤 등) 'user' 로 본다 — 실제 돈 화면은 확실할 때만 연다.
+ * 2026-11-29 가입 승인: 'pending' = 승인 대기 (새로 가입한 사람). DB 를 못 읽거나(프로젝트 멈춤 등) 줄이 없으면(지워진 계정)
+ * 'pending' 으로 본다 — 승인됐는지 확실할 때만 자료를 연다 (proxy.ts 도 같은 기준).
  */
 
-export type Role = "user" | "admin";
+export type Role = "pending" | "user" | "admin";
+
+/** 승인된 사람 (회원 · 관리자) — 자료 화면을 볼 수 있다. */
+export function isApproved(role: Role | undefined): boolean {
+  return role === "user" || role === "admin";
+}
 
 export type Viewer = {
   id: string;
@@ -54,7 +60,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     email,
     name: str(row?.full_name) ?? str(meta.full_name) ?? str(meta.name) ?? (email.split("@")[0] || "?"),
     avatar: str(row?.avatar_url) ?? str(meta.avatar_url) ?? str(meta.picture),
-    role: row?.role === "admin" ? "admin" : "user",
+    role: row?.role === "admin" ? "admin" : row?.role === "user" ? "user" : "pending",
   };
 });
 

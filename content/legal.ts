@@ -14,7 +14,7 @@ export type LegalDoc = { title: string; lead: string; updated: (d: string) => st
 export const PRIVACY: Record<Lang, LegalDoc> = {
   ko: {
     title: "개인정보처리방침",
-    lead: "SC · Quant (seancho.vercel.app)는 개인이 만들어 운영하는 주식 퀀트 대시보드예요. 로그인한 회원만 볼 수 있어요. 이 페이지는 사이트가 어떤 정보를 받고, 어디에 두고, 어떻게 지우는지 적은 거예요.",
+    lead: "SC · Quant (seancho.vercel.app)는 개인이 만들어 운영하는 주식 퀀트 대시보드예요. 운영자가 승인한 회원만 볼 수 있어요. 이 페이지는 사이트가 어떤 정보를 받고, 어디에 두고, 어떻게 지우는지 적은 거예요.",
     updated: (d) => `마지막으로 고친 날: ${d}`,
     sections: [
       {
@@ -28,9 +28,10 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "회원 정보로 저장하는 것",
         items: [
-          "이메일 · 이름 · 프로필 사진 주소 · 가입한 시각 · 마지막으로 로그인한 시각 · 등급(회원 또는 관리자).",
+          "이메일 · 이름 · 프로필 사진 주소 · 가입한 시각 · 마지막으로 로그인한 시각 · 등급(승인 대기 · 회원 · 관리자).",
+          "처음 로그인하면 '가입 신청'(승인 대기)으로 저장되고, 운영자가 승인해야 사이트를 볼 수 있어요.",
           "저장 위치: Supabase (미국 동부 서버).",
-          "쓰는 곳: 로그인 확인, 오른쪽 위 계정 메뉴에 이름 · 사진 보여 주기, 관리자의 회원 목록.",
+          "쓰는 곳: 로그인 확인, 오른쪽 위 계정 메뉴에 이름 · 사진 보여 주기, 관리자의 회원 목록, 가입 신청이 오면 운영자에게 가는 알림 메일(이름 · 이메일).",
           "팔지 않고, 광고에 쓰지 않고, 다른 곳에 넘기지 않아요.",
         ],
       },
@@ -54,7 +55,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "함께 쓰는 서비스",
         items: [
-          "Google — 로그인.",
+          "Google — 로그인 · 가입 신청 알림 메일 (Gmail).",
           "Supabase — 로그인 처리 · 회원 정보 저장. 보안을 위해 로그인 기록(시각 · 접속 IP · 브라우저 정보)을 남겨요.",
           "Vercel — 사이트 호스팅 · 방문 통계. 서버 운영 기록에 요청 정보가 잠깐 남아요.",
           "Upstash — 방문 기록 저장.",
@@ -63,9 +64,10 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "탈퇴와 정보 삭제",
         items: [
-          "오른쪽 위 계정 메뉴 › 내 정보 › 회원 탈퇴 를 누르면 회원 정보가 바로 지워져요.",
+          "오른쪽 위 계정 메뉴 › 내 정보 › 회원 탈퇴 를 누르면 회원 정보가 바로 지워져요. 승인 전이면 가입 신청이 취소돼요.",
+          "운영자가 가입 신청을 거절하면 그 계정 정보도 바로 지워져요.",
           "방문 기록은 계정과 연결돼 있지 않아 따로 지울 게 없어요. Supabase 의 보안용 로그인 기록은 Supabase 가 정한 기간 동안 남을 수 있어요.",
-          "같은 구글 계정으로 다시 로그인하면 새 회원으로 가입돼요.",
+          "같은 구글 계정으로 다시 로그인하면 새 가입 신청이 돼요.",
         ],
       },
       {
@@ -76,7 +78,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
   },
   en: {
     title: "Privacy Policy",
-    lead: "SC · Quant (seancho.vercel.app) is a stock quant dashboard built and run by one person. Only signed-in members can see it. This page explains what the site receives, where it is kept and how it is deleted.",
+    lead: "SC · Quant (seancho.vercel.app) is a stock quant dashboard built and run by one person. Only members approved by the operator can see it. This page explains what the site receives, where it is kept and how it is deleted.",
     updated: (d) => `Last updated: ${d}`,
     sections: [
       {
@@ -90,9 +92,10 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "What we keep for members",
         items: [
-          "Email, name, profile picture link, when you joined, when you last signed in, and your role (member or admin).",
+          "Email, name, profile picture link, when you joined, when you last signed in, and your role (pending, member or admin).",
+          "Your first sign-in is saved as a membership request (pending); you can see the site once the operator approves it.",
           "Where: Supabase (US East servers).",
-          "Used for: checking sign-in, showing your name and picture in the account menu, and the admin's member list.",
+          "Used for: checking sign-in, showing your name and picture in the account menu, the admin's member list, and a notice email (name and email) sent to the operator when you request membership.",
           "We don't sell it, use it for ads or pass it to anyone else.",
         ],
       },
@@ -116,7 +119,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "Services we use",
         items: [
-          "Google — sign-in.",
+          "Google — sign-in and membership-request notice emails (Gmail).",
           "Supabase — sign-in and member records. For security it keeps sign-in logs (time, IP address, browser details).",
           "Vercel — hosting and visit statistics. Its server logs briefly keep request details.",
           "Upstash — visit log storage.",
@@ -125,9 +128,10 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       {
         h: "Leaving and deleting your data",
         items: [
-          "Account menu (top right) › My info › Delete account removes your member record right away.",
+          "Account menu (top right) › My info › Delete account removes your member record right away; before approval it cancels your request.",
+          "If the operator declines your request, that account record is deleted right away too.",
           "Visit logs aren't linked to accounts, so there is nothing else to delete. Supabase's security sign-in logs may remain for the period Supabase sets.",
-          "Signing in again with the same Google account creates a new membership.",
+          "Signing in again with the same Google account sends a new membership request.",
         ],
       },
       {
@@ -172,7 +176,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
       {
         h: "계정",
         items: [
-          "구글 계정으로 로그인해요. 처음 로그인하면 회원으로 가입돼요.",
+          "구글 계정으로 로그인하면 가입 신청이 되고, 운영자가 승인하면 회원이 돼요. 운영자는 이유를 밝히지 않고 신청을 거절할 수 있어요.",
           "운영자는 미리 알리지 않고 사이트를 바꾸거나 멈출 수 있고, 회원의 이용을 막거나 계정을 지울 수 있어요.",
           "언제든 내 정보 › 회원 탈퇴 로 직접 탈퇴할 수 있어요.",
         ],
@@ -220,7 +224,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
       {
         h: "Accounts",
         items: [
-          "You sign in with a Google account; your first sign-in makes you a member.",
+          "Signing in with a Google account sends a membership request; you become a member once the operator approves it. The operator may decline a request without giving a reason.",
           "The operator may change or stop the site, or restrict or delete any account, without notice.",
           "You can leave at any time from My info › Delete account.",
         ],
@@ -252,7 +256,7 @@ export const ME_TEXT = {
     stored: "그 밖에 가입한 시각 · 마지막으로 로그인한 시각과 프로필 사진 주소를 저장해요. 방문 기록은 계정과 연결하지 않아요.",
     privacyLink: "개인정보처리방침 전체 보기 →",
     deleteTitle: "회원 탈퇴",
-    deleteBody: "탈퇴하면 위 정보가 바로 지워지고 되돌릴 수 없어요. 같은 구글 계정으로 다시 로그인하면 새 회원으로 가입돼요.",
+    deleteBody: "탈퇴하면 위 정보가 바로 지워지고 되돌릴 수 없어요 (승인 전이면 가입 신청이 취소돼요). 같은 구글 계정으로 다시 로그인하면 새 가입 신청이 돼요.",
     deleteCheck: "되돌릴 수 없다는 걸 알고 탈퇴할게요",
     deleteBtn: "회원 탈퇴",
     deleteConfirm: "정말 탈퇴할까요? 되돌릴 수 없어요.",
@@ -264,6 +268,11 @@ export const ME_TEXT = {
       fail: "탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요.",
     } as Record<string, string>,
     bye: "탈퇴했어요. 회원 정보가 지워졌어요.",
+    pendingTitle: "가입 신청을 받았어요",
+    pendingBody: (who: string) => `${who} 계정으로 가입을 신청했어요. 운영자가 승인하면 모든 화면을 볼 수 있어요.`,
+    pendingNext: "승인되면 아래 '다시 확인'을 누르거나 이 화면을 새로 고쳐 주세요. 그 전까지는 이 화면만 보여요.",
+    pendingCheck: "다시 확인",
+    pendingCancel: "신청 취소 (내 정보 › 회원 탈퇴)",
   },
   en: {
     menu: "My info",
@@ -278,7 +287,7 @@ export const ME_TEXT = {
     stored: "We also keep when you joined, when you last signed in and your profile picture link. Visit logs aren't linked to your account.",
     privacyLink: "Read the full Privacy Policy →",
     deleteTitle: "Delete account",
-    deleteBody: "Deleting removes the information above right away and can't be undone. Signing in again with the same Google account creates a new membership.",
+    deleteBody: "Deleting removes the information above right away and can't be undone (before approval, it cancels your request). Signing in again with the same Google account sends a new request.",
     deleteCheck: "I understand this can't be undone",
     deleteBtn: "Delete account",
     deleteConfirm: "Delete your account? This can't be undone.",
@@ -290,5 +299,10 @@ export const ME_TEXT = {
       fail: "Couldn't delete the account. Please try again later.",
     } as Record<string, string>,
     bye: "Your account has been deleted.",
+    pendingTitle: "Membership request received",
+    pendingBody: (who: string) => `You requested membership as ${who}. You can see every page once the operator approves it.`,
+    pendingNext: "Once approved, press 'Check again' or reload this page. Until then this is the only page you'll see.",
+    pendingCheck: "Check again",
+    pendingCancel: "Cancel request (My info › Delete account)",
   },
 } satisfies Record<Lang, unknown>;

@@ -42,7 +42,7 @@ export default async function MePage({ searchParams }: { searchParams: Search })
           <dt>{M.name}</dt>
           <dd>{viewer.name}</dd>
           <dt>{M.role}</dt>
-          <dd>{admin ? t.auth.roleAdmin : t.auth.roleUser}</dd>
+          <dd>{admin ? t.auth.roleAdmin : viewer.role === "user" ? t.auth.roleUser : t.auth.rolePending}</dd>
         </dl>
         <p className="small muted">{M.stored}</p>
         <p className="small">

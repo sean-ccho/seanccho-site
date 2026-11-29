@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isAdminPath, isApiPath, isPublicPath, loginHref, loginRequired } from "@/lib/authPaths";
+import { isAdminPath, isApiPath, isPendingPath, isPublicPath, loginHref, loginRequired, PENDING_PATH } from "@/lib/authPaths";
 import { isLang, LANG_COOKIE } from "@/lib/langCode";
 import { carryAuth, updateSession } from "@/lib/supabase/proxy";
 
@@ -25,7 +25,9 @@ function langLink(request: NextRequest, value: string): NextResponse {
  *    로그인 안 한 사람에게도 그대로 나간다. Vercel 은 proxy 를 캐시보다 먼저 돌린다.
  * 로그인 안 한 POST 등(GET · HEAD 말고)도 401 — Next 는 서버 액션이 아닌 POST 에도 페이지를 그려 줄 수 있어서 통과시키면 샌다.
  * (로그인 화면의 '구글로 계속하기' 는 로그인 화면 주소로 가서 위에서 통과.)
- * 회원인지 관리자인지는 여기서 안 본다 — 관리자 화면 · 서버 액션은 lib/viewer.ts 가 DB 등급을 확인한다.
+ * ④ 로그인했어도 승인 전이면 (2026-11-29 가입 승인 — DB 등급 pending · 줄 없음 · 못 읽음) '승인 대기' 화면과 내 정보(신청 취소)만,
+ *    다른 페이지는 승인 대기 화면으로, API · POST 는 403.
+ * 회원인지 관리자인지는 여기서 안 가른다 — 관리자 화면 · 서버 액션은 lib/viewer.ts 가 DB 등급을 확인한다.
  */
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
@@ -33,17 +35,20 @@ export async function proxy(request: NextRequest) {
   const read = request.method === "GET" || request.method === "HEAD";
   const lang = request.nextUrl.searchParams.get("lang");
   if (!api && lang !== null && request.method === "GET") return langLink(request, lang);
-  const { response, userId } = await updateSession(request);
-  if (userId || isPublicPath(path)) return response;
+  const open = isPublicPath(path);
+  const { response, userId, approved } = await updateSession(request, !open);
+  if (open || approved) return response;
   // 내 Mac 에서 Supabase 없이 돌릴 때만 — 예전처럼 관리자 화면만 막는다
   if (!loginRequired() && !isAdminPath(path)) return response;
+  if (userId && isPendingPath(path)) return response;
   if (api || !read) {
+    const body = { ok: false, error: userId ? "approval required" : "login required" };
     return carryAuth(
       response,
-      NextResponse.json({ ok: false, error: "login required" }, { status: 401, headers: { "cache-control": "private, no-store" } }),
+      NextResponse.json(body, { status: userId ? 403 : 401, headers: { "cache-control": "private, no-store" } }),
     );
   }
-  const to = new URL(loginHref(path + request.nextUrl.search), request.url);
+  const to = new URL(userId ? PENDING_PATH : loginHref(path + request.nextUrl.search), request.url);
   const res = carryAuth(response, NextResponse.redirect(to));
   if (!res.headers.has("cache-control")) res.headers.set("cache-control", "private, no-store");
   return res;

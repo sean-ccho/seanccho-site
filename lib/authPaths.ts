@@ -34,6 +34,17 @@ export function isApiPath(path: string): boolean {
 }
 
 /**
+ * 승인 대기 (2026-11-29 가입 승인) — 처음 구글 로그인한 사람은 관리자가 승인할 때까지 이 화면과 내 정보(신청 취소 = 탈퇴)만 본다.
+ */
+export const PENDING_PATH = "/quant/pending";
+const PENDING_OK = [PENDING_PATH, "/quant/me"] as const;
+
+export function isPendingPath(path: string): boolean {
+  const p = path.split(/[?#]/, 1)[0];
+  return PENDING_OK.some((base) => p === base || p.startsWith(`${base}/`));
+}
+
+/**
  * 관리자만 여는 주소 — 내계좌 묶음 전부(내 계좌 · 관심종목 · PT-1 · PT-스윙 · PT 거래로그) + 관리. 예측 모델은 2026-11-17 부터 공개.
  * PT-1 · PT 거래로그도 2026-11-24 부터 관리자만 (사용자: "다른사람들은 내계좌탭이 아예 안보이게"). PT-스윙은 2026-11-29 추가.
  */

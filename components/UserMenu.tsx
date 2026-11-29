@@ -59,7 +59,9 @@ export function UserMenu({ viewer, enabled }: { viewer: ViewerInfo | null; enabl
           <div className="user-pop__id">
             <b>{viewer.name}</b>
             <span className="user-pop__email">{viewer.email}</span>
-            <span className={`badge user-role user-role--${viewer.role}`}>{admin ? t.auth.roleAdmin : t.auth.roleUser}</span>
+            <span className={`badge user-role user-role--${viewer.role}`}>
+              {admin ? t.auth.roleAdmin : viewer.role === "user" ? t.auth.roleUser : t.auth.rolePending}
+            </span>
           </div>
         </div>
         <nav className="user-pop__links" aria-label={t.auth.menu}>

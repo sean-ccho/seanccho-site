@@ -66,7 +66,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
         ) : viewer ? (
           <>
             <p>{denied ? A.deniedBody(viewer.email || viewer.name) : A.already(viewer.email || viewer.name)}</p>
-            {!denied && viewer.role !== "admin" && <p className="small muted">{A.memberNote}</p>}
+            {!denied && viewer.role === "user" && <p className="small muted">{A.memberNote}</p>}
             {errorKind && errorKind !== "off" && <p className="form-msg form-msg--bad" role="alert">{A.errFailed}</p>}
             <div className="login-actions">
               {googleButton(A.other)}

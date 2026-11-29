@@ -1,7 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { loginHref, requestOrigin, safeNext } from "@/lib/authPaths";
+import { sendSignupNotice } from "@/lib/mail";
 import { noStoreFetch, supabaseEnv } from "@/lib/supabase/env";
 import { createSupabase } from "@/lib/supabase/server";
 
@@ -26,7 +27,19 @@ export async function GET(request: NextRequest): Promise<Response> {
     if (error) console.error("[auth] exchangeCodeForSession", error.message);
     else {
       ok = true;
-      owner = await isAdminToken(data.session?.access_token, data.user?.id);
+      const token = data.session?.access_token;
+      owner = await isAdminToken(token, data.user?.id);
+      // 새 가입 신청이면 관리자에게 Gmail 알림 (2026-11-29) — 응답을 보낸 뒤에 (로그인이 메일 때문에 늦지 않게).
+      // DB 함수가 '승인 대기 + 아직 안 보냄' 일 때만 한 번 true 를 준다 (supabase/migrations/20261129_signup_approval.sql).
+      const meta = (data.user?.user_metadata ?? {}) as Record<string, unknown>;
+      const who = {
+        name: String(meta.full_name ?? meta.name ?? ""),
+        email: data.user?.email ?? "",
+      };
+      const origin = requestOrigin(request.headers) ?? request.nextUrl.origin;
+      after(async () => {
+        if (await claimSignupNotice(token)) await sendSignupNotice(who, origin);
+      });
     }
   } else if (params.get("error")) {
     console.error("[auth] provider error", params.get("error"), params.get("error_description"));
@@ -49,14 +62,32 @@ export async function GET(request: NextRequest): Promise<Response> {
   return res;
 }
 
-/** 방금 받은 토큰으로 내 등급을 읽는다 (쿠키에 막 쓴 세션을 같은 요청 안에서 다시 읽지 않으려고 토큰을 직접 붙임). */
-async function isAdminToken(token: string | undefined, id: string | undefined): Promise<boolean> {
+/** 방금 받은 토큰으로 부르는 DB (쿠키에 막 쓴 세션을 같은 요청 안에서 다시 읽지 않으려고 토큰을 직접 붙임). */
+function tokenDb(token: string | undefined) {
   const env = supabaseEnv();
-  if (!env || !token || !id) return false;
-  const db = createClient(env.url, env.key, {
+  if (!env || !token) return null;
+  return createClient(env.url, env.key, {
     global: { fetch: noStoreFetch, headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
+}
+
+/** 방금 받은 토큰으로 내 등급을 읽는다. */
+async function isAdminToken(token: string | undefined, id: string | undefined): Promise<boolean> {
+  const db = tokenDb(token);
+  if (!db || !id) return false;
   const { data } = await db.from("profiles").select("role").eq("id", id).maybeSingle<{ role: string }>();
   return data?.role === "admin";
+}
+
+/** 가입 신청 알림을 보낼 차례인가 — 승인 대기이고 아직 안 보냈을 때 딱 한 번 true. SQL 을 아직 안 돌렸으면 false. */
+async function claimSignupNotice(token: string | undefined): Promise<boolean> {
+  const db = tokenDb(token);
+  if (!db) return false;
+  const { data, error } = await db.rpc("claim_signup_notice");
+  if (error) {
+    console.error("[auth] claim_signup_notice", error.code, error.message);
+    return false;
+  }
+  return data === true;
 }

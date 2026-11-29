@@ -18,7 +18,7 @@ import { fmtDate, fmtDateTime, todayToronto } from "@/lib/format";
 import type { DsFile } from "@/lib/dataStatus";
 import { getT } from "@/lib/lang";
 import { NO_INDEX, QUANT_INDEXABLE } from "@/lib/siteUrl";
-import { getViewer, loginEnabled, viewerInfo } from "@/lib/viewer";
+import { getViewer, isApproved, loginEnabled, viewerInfo } from "@/lib/viewer";
 import { loginRequired } from "@/lib/authPaths";
 import { ME_TEXT } from "@/content/legal";
 
@@ -58,9 +58,10 @@ const PRETENDARD = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/di
 
 export default async function QuantLayout({ children }: { children: React.ReactNode }) {
   const [data, { lang, t }, mark, ds, viewer] = await Promise.all([getDashboardCore(), getT(), getLiveMark(), getDataStatus(), getViewer()]);
-  // 로그인 안 한 사람 (2026-11-29 사이트 전체 로그인) — proxy.ts 가 로그인 화면 말고는 다 막으니 여기 오는 건 로그인 화면뿐.
-  // 메뉴 · 시세 띠 · 자료 시각 · 종목 찾기 · 아래 탭 없이 이름 · 언어 버튼만 (로그인 전엔 자료가 하나도 안 보이게).
-  if (!viewer && loginRequired()) {
+  // 로그인 안 한 사람 (2026-11-29 사이트 전체 로그인) · 승인 대기 (같은 날 가입 승인) — proxy.ts 가 로그인 화면 · 방침 · 약관 ·
+  // (승인 대기는) 승인 대기 화면 · 내 정보 말고는 다 막으니 여기 오는 건 그 화면들뿐.
+  // 메뉴 · 시세 띠 · 자료 시각 · 종목 찾기 · 아래 탭 없이 이름 · 언어 버튼 (+ 승인 대기는 계정 메뉴) — 자료가 하나도 안 보이게.
+  if (!isApproved(viewer?.role) && loginRequired()) {
     return (
       <div className="q-shell">
         <link rel="stylesheet" precedence="default" href={PRETENDARD} />
@@ -71,6 +72,7 @@ export default async function QuantLayout({ children }: { children: React.ReactN
               <span>PT-1</span>
             </span>
             <LangToggle />
+            {viewer && <UserMenu viewer={viewerInfo(viewer)} enabled={loginEnabled()} />}
           </div>
         </header>
         {children}
