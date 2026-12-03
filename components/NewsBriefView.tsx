@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Hint } from "./Hint";
 import { useT } from "./LangProvider";
 import type { Dict } from "@/lib/i18n";
 import { useKoFallback } from "@/lib/mtBrowser";
 import type { NewsItem } from "@/lib/news";
+import type { BriefColKey, BriefItem, NewsBriefData } from "@/lib/newsBrief";
 import { NEWS_TOPICS, type NewsTopic } from "@/lib/newsTopics";
 
 /**
@@ -15,24 +16,55 @@ import { NEWS_TOPICS, type NewsTopic } from "@/lib/newsTopics";
  * 폰은 세 칸을 쌓지 않고 위 고르기 막대로 한 칸씩 (미국 · 전세계 · 한국 · 캐나다).
  * 기사 · 기계번역은 서버(NewsSection.NewsBrief)가 받아 넘기고, 여기서는 고르기 상태만 — 저장하지 않아 서버 HTML 과 같은 '전체 · 미국 · 한국'으로 시작한다.
  * 서버가 구글에 막혀 번역을 못 한 제목(mt)은 브라우저가 한 번 더 번역해 채운다 (lib/mtBrowser.ts, 2026-11-10).
+ * 탭이 보이는 동안 5분마다 /api/news/brief 로 기사만 다시 받는다 — 장 밖 · 주말 · 밤에도 24시간 (2026-12-02, useFreshBrief).
  */
 
-export type BriefItem = NewsItem & { rank: number; topics: NewsTopic[] };
-export type BriefColKey = "us" | "world" | "kr" | "ca";
 type TopicPick = NewsTopic | "all";
 type PhoneCol = "us" | "world" | "local";
 
 const SHOWN = 5;
+const REFRESH_MS = 5 * 60_000; // lib/news.ts 오늘 뉴스 메모(4분)보다 길게 — 부를 때마다 방금 받은 목록
+const CHECK_MS = 30_000;
 
-export function NewsBriefView({ cols, wrap, at, now }: {
-  cols: Record<BriefColKey, BriefItem[]>;
-  /** 오늘 시황 한 줄 (한국 언론 · EN 은 영어 시황 기사) */
-  wrap: BriefItem | null;
-  /** 구글이 목록을 준 시각 (토론토, 이미 글자) */
-  at: string | null;
-  /** 서버가 그린 시각 (ms) — 'n분 전'이 서버 · 브라우저에서 같게 */
-  now: number;
-}) {
+/**
+ * 카드가 보여 줄 자료 — 서버가 그린 것(initial)과 5분마다 다시 받은 것 중 새것 (둘 다 서버 시각 now 로 비교).
+ * 장중 자동 새로고침(LiveRefresher) · 언어 바꾸기로 페이지가 다시 그려지면 그쪽이 새것이라 그걸 쓰고, 5분은 거기서 다시 센다.
+ * 탭이 안 보이면 묻지 않고, 다시 보일 때 5분이 지났으면 바로 받는다. 실패(네트워크 · 로그인 만료 401)면 그대로 두고 5분 뒤 다시.
+ * 고른 주제 · 펼친 칸 · 한국/캐나다 고르기는 그대로 남는다.
+ */
+function useFreshBrief(initial: NewsBriefData): NewsBriefData {
+  const [polled, setPolled] = useState<NewsBriefData | null>(null);
+  const last = useRef(0); // 마지막으로 새 자료를 받은(또는 받으려 한) 브라우저 시각
+  useEffect(() => {
+    last.current = Date.now();
+  }, [initial.now]);
+  useEffect(() => {
+    let busy = false;
+    const check = async () => {
+      if (busy || document.visibilityState !== "visible" || Date.now() - last.current < REFRESH_MS) return;
+      busy = true;
+      last.current = Date.now();
+      try {
+        const res = await fetch("/api/news/brief", { cache: "no-store" });
+        if (res.ok) setPolled((await res.json()) as NewsBriefData);
+      } catch {
+        // 잠깐 끊겨도 5분 뒤 다시
+      } finally {
+        busy = false;
+      }
+    };
+    const timer = window.setInterval(check, CHECK_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, []);
+  return polled && polled.now > initial.now ? polled : initial;
+}
+
+export function NewsBriefView({ initial }: { initial: NewsBriefData }) {
+  const { cols, wrap, at, now } = useFreshBrief(initial);
   const { t } = useT();
   const B = t.brief;
   const [topic, setTopic] = useState<TopicPick>("all");

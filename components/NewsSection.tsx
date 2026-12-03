@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { AccountNewsFeed } from "./AccountNewsFeed";
-import { NewsBriefView, type BriefItem } from "./NewsBriefView";
+import { NewsBriefView } from "./NewsBriefView";
 import { TickerNewsList } from "./NewsList";
 import type { AccountRow } from "@/lib/account";
 import { stockInfo } from "@/lib/dashboard";
-import { fmtDateTime, isCadListing } from "@/lib/format";
+import { isCadListing } from "@/lib/format";
 import { term, type Dict, type Lang } from "@/lib/i18n";
-import { getMarketNews, getTickerNews, getTopNews, type NewsItem, type NewsTarget } from "@/lib/news";
-import { newsTopics } from "@/lib/newsTopics";
+import { getTickerNews, type NewsItem, type NewsTarget } from "@/lib/news";
+import { getNewsBrief } from "@/lib/newsBrief";
 import type { Dashboard } from "@/lib/types";
 import { getUniverseStock } from "@/lib/universeServer";
 
@@ -20,23 +20,8 @@ import { getUniverseStock } from "@/lib/universeServer";
  * 칸마다 따로 <Suspense> 라 뉴스가 늦거나 실패해도 나머지 화면은 먼저 뜬다.
  */
 export async function NewsBrief({ lang }: { lang: Lang }) {
-  const [us, world, kr, ca] = await Promise.all([
-    getMarketNews(lang),
-    getTopNews("world", lang),
-    getTopNews("kr", lang),
-    getTopNews("ca", lang),
-  ]);
-  const tag = (x: NewsItem, i: number): BriefItem => ({ ...x, rank: i + 1, topics: newsTopics(x) });
-  // 네 목록 중 가장 늦게 받은 시각 (ISO 라 글자 순 = 시간 순)
-  const at = [us.at, world.at, kr.at, ca.at].filter((x): x is string => !!x).sort().pop() ?? null;
-  return (
-    <NewsBriefView
-      cols={{ us: us.top.map(tag), world: world.top.map(tag), kr: kr.top.map(tag), ca: ca.top.map(tag) }}
-      wrap={us.wrap ? tag(us.wrap, 0) : null}
-      at={at ? fmtDateTime(at, lang) : null}
-      now={Date.now()}
-    />
-  );
+  // 자료 만들기는 lib/newsBrief.ts — 카드가 5분마다 /api/news/brief 로 같은 것을 다시 받는다 (2026-12-02)
+  return <NewsBriefView initial={await getNewsBrief(lang)} />;
 }
 
 /** 뉴스를 받는 동안 같은 자리를 잡아 두는 카드 (아래 시장 칸이 덜 밀리게). */
