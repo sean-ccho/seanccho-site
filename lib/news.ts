@@ -14,8 +14,16 @@ import { prepForMt, translateEach, type Protect } from "./translate";
 // 여기 함수는 throw 하지 않는다 (실패 = 빈 목록) — 오늘 페이지에 error.tsx 가 없어서. @/ 경로를 안 써서 Node 로 바로 시험된다.
 
 const RSS_BASE = "https://news.google.com/rss";
-const REVALIDATE = 1800; // 30분 — 지난 응답을 먼저 보여 주고 뒤에서 새로 받는다
 const TIMEOUT_MS = 5000;
+
+// fetch 캐시는 '지난 응답을 먼저 보여 주고 뒤에서 새로 받는' 방식이다.
+//  · 종목 뉴스: 30분 — 종목마다 검색이라 요청이 많아 구글 429 위험.
+//  · 오늘 페이지 뉴스 (2026-12-02, 사용자: "구글 뉴스가 너무 늦게 업데이트"): 30분 → 5분. 그리고 한동안 아무도 안 들어오면
+//    첫 방문자가 몇 시간 전 목록을 보게 되므로, 받은 지 10분이 넘은 목록이면(ageMs) 그 자리에서 한 번 새로 받는다
+//    (뉴스 칸만 잠깐 기다림 — 새로 받기가 실패하면 그 오래된 목록 그대로).
+type RssOpts = { revalidate: number; maxAgeMs?: number };
+const TICKER_RSS: RssOpts = { revalidate: 1800 };
+const TODAY_RSS: RssOpts = { revalidate: 300, maxAgeMs: 10 * 60_000 };
 const MAX_PER_TICKER = 5;
 const TOP_N = 10; // 미국 증시 · 전세계 · 캐나다 · 한국 각각
 
@@ -82,17 +90,28 @@ function rememberRss(url: string, r: Rss): Rss {
   return r;
 }
 
-async function fetchRss(url: string): Promise<Rss> {
+async function fetchRss(url: string, opts: RssOpts = TICKER_RSS): Promise<Rss> {
   const where = new URL(url).pathname; // 로그에 검색어(종목 이름)는 남기지 않는다
   const fallback = (): Rss => RSS_MEMO.get(url) ?? { items: [], at: null };
   if (Date.now() < rssBlockedUntil) return fallback();
   try {
-    let res = await fetch(url, { next: { revalidate: REVALIDATE }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    let res = await fetch(url, { next: { revalidate: opts.revalidate }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     let body = res.ok ? await res.text() : "";
-    // 200 인데 RSS 가 아니면(동의·차단 안내 페이지) 그게 30분 캐시에 들어가 있다 → 이번만 캐시 없이 다시
     if (res.ok && !body.includes("<rss")) {
+      // 200 인데 RSS 가 아니면(동의·차단 안내 페이지) 그게 캐시에 들어가 있다 → 이번만 캐시 없이 다시
       res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
       body = res.ok ? await res.text() : "";
+    } else if (opts.maxAgeMs !== undefined && body.includes("<rss") && ageMs(res) > opts.maxAgeMs) {
+      // 캐시에 있던 목록이 너무 오래됨 → 캐시 없이 한 번 더. 실패(429 · 시간 초과)면 오래된 목록을 그대로 쓴다
+      const again = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(() => null);
+      const text = again?.ok ? await again.text() : "";
+      if (again && text.includes("<rss")) {
+        res = again;
+        body = text;
+      } else {
+        if (again?.status === 429) rssBlockedUntil = Date.now() + RSS_COOLDOWN_MS;
+        console.error(`[news] ${again?.status ?? "fetch 실패"} ${where} — 새로 받기 실패 (캐시 목록으로)`);
+      }
     }
     if (!body.includes("<rss")) {
       if (res.status === 429) rssBlockedUntil = Date.now() + RSS_COOLDOWN_MS;
@@ -105,6 +124,18 @@ async function fetchRss(url: string): Promise<Rss> {
     console.error(`[news] ${where}`, err instanceof Error ? err.message : err);
     return fallback();
   }
+}
+
+/**
+ * 이 목록을 우리가 받은 뒤 지난 시간 (캐시에서 온 응답도 처음 받은 때의 머리글을 그대로 갖고 있다). 모르면 0.
+ * 구글은 피드를 자기 캐시에서 줄 때가 있어 Date 가 구글이 만든 때다 (12-02 WORLD age 72~89초) → Age(초)만큼 빼야 받은 때.
+ * 이걸 안 빼면 구글 캐시가 오래된 날엔 매번 '오래됨'으로 보고 계속 다시 받는다.
+ */
+function ageMs(res: Response): number {
+  const date = Date.parse(res.headers.get("date") ?? "");
+  if (!Number.isFinite(date)) return 0;
+  const googleAge = Number(res.headers.get("age") ?? 0);
+  return Date.now() - date - (Number.isFinite(googleAge) ? googleAge * 1000 : 0);
 }
 
 function parseRss(xml: string): RssItem[] {
@@ -210,7 +241,7 @@ const FIN_WORD =
   /\b(stocks?|shares?|markets?|earnings|profits?|revenue|sales|guidance|fed|rates?|inflation|tariffs?|mergers?|deals?|acquisitions?|acquires?|ipo|layoffs?|oil|bonds?|treasur(y|ies)|yields?|dollar|bitcoin|crypto|s&p|nasdaq|dow|wall street|banks?|economy|jobs|cpi|gdp|investors?|ceo)\b/i;
 
 export async function getMarketNews(lang: Lang): Promise<MarketNews> {
-  const [biz, wrap] = await Promise.all([fetchRss(BUSINESS_US), lang === "ko" ? koWrap() : null]);
+  const [biz, wrap] = await Promise.all([fetchRss(BUSINESS_US, TODAY_RSS), lang === "ko" ? koWrap() : null]);
   const picked = biz.items
     .filter((x) => !WRAP_EN.test(x.title))
     .filter((x) => [x.source, ...x.related].some((s) => FIN_SOURCE.test(s)) || FIN_WORD.test(x.title))
@@ -223,7 +254,7 @@ export async function getMarketNews(lang: Lang): Promise<MarketNews> {
 
 /** 전세계 · 캐나다 · 한국 주요 뉴스 — 토픽을 구글이 고른 순서 그대로 (거르지 않는다). 한국 기사는 한글이라 번역 안 붙음. */
 export async function getTopNews(feed: TopFeed, lang: Lang): Promise<TopNews> {
-  const res = await fetchRss(TOP_FEEDS[feed]);
+  const res = await fetchRss(TOP_FEEDS[feed], TODAY_RSS);
   const picked = res.items.slice(0, TOP_N).map(toItem);
   return { top: lang === "ko" ? await withKo(picked) : picked, at: res.at };
 }
@@ -238,7 +269,7 @@ const koMajor = (x: RssItem) => KO_MAJOR.has(x.source) || KO_MAJOR_HOST.test(x.h
 async function koWrap(): Promise<NewsItem | null> {
   let fallback: RssItem | null = null;
   for (const days of [1, 3]) {
-    const { items } = await fetchRss(search(`뉴욕증시 OR 미국증시 when:${days}d`, "kr"));
+    const { items } = await fetchRss(search(`뉴욕증시 OR 미국증시 when:${days}d`, "kr"), TODAY_RSS);
     const wraps = items.filter((x) => x.time && WRAP_KO.test(x.title) && !WRAP_KO_SKIP.test(x.title)).sort(newestFirst);
     const pick = wraps.find(koMajor);
     if (pick) return { ...toItem(pick), others: 0 };

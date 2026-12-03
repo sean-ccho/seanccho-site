@@ -505,8 +505,8 @@ const ko = {
     qNote: "EPS 는 회사가 발표하는 조정 EPS (애널리스트 예상과 같은 기준)라 재무제표 순이익과 다를 수 있어요. 매출은 손익계산서 분기 값이라 막 발표한 분기는 며칠 늦게 들어와요.",
   },
   news: {
-    asOf: (when: string) => `${when} 기준 · 30분마다 새로 받아요`,
-    every: "30분마다 새로 받아요",
+    asOf: (when: string) => `${when} 기준 · 5분마다 새로 받아요`,
+    every: "5분마다 새로 받아요",
     wrap: "오늘 시황",
     pt1: (label: string) => `${label} 보유종목 뉴스`,
     account: "내계좌 보유종목 뉴스",
@@ -2615,8 +2615,8 @@ const en: Dict = {
     qNote: "EPS is the company's adjusted EPS (same basis as estimates), so it can differ from GAAP net income. Revenue comes from the income statement, so a just-reported quarter shows up a few days late.",
   },
   news: {
-    asOf: (when: string) => `As of ${when} · refreshed every 30 min`,
-    every: "Refreshed every 30 min",
+    asOf: (when: string) => `As of ${when} · refreshed every 5 min`,
+    every: "Refreshed every 5 min",
     wrap: "Market wrap",
     pt1: (label: string) => `${label} holdings news`,
     account: "My account holdings news",
