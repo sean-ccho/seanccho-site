@@ -27,6 +27,7 @@ export type SortKey =
   | "ret5"
   | "ret20"
   | "pos52"
+  | "season"
   | "revenue"
   | "earnings"
   | "marketcap"
@@ -35,16 +36,16 @@ export type SortKey =
 
 export const SORT_KEYS: SortKey[] = [
   "default", "score", "health", "volume", "insider", "golden", "sqz_run",
-  "sqz_mom", "sqz_fade", "rsi", "ret5", "ret20", "pos52", "revenue", "earnings", "marketcap", "dividend", "ticker",
+  "sqz_mom", "sqz_fade", "rsi", "ret5", "ret20", "pos52", "season", "revenue", "earnings", "marketcap", "dividend", "ticker",
 ];
 
-/** 펼친 필터의 정렬 칸 — 18개를 5묶음으로 (기본 · 수급·신호 · 스퀴즈 · 가격 흐름 · 기업). */
+/** 펼친 필터의 정렬 칸 — 19개를 5묶음으로 (기본 · 수급·신호 · 스퀴즈 · 가격 흐름 · 기업). */
 export type SortGroup = "basic" | "flow" | "sqz" | "price" | "company";
 export const SORT_GROUPS: [SortGroup, SortKey[]][] = [
   ["basic", ["default", "score", "health", "ticker"]],
   ["flow", ["volume", "insider", "golden"]],
   ["sqz", ["sqz_run", "sqz_mom", "sqz_fade"]],
-  ["price", ["rsi", "ret5", "ret20", "pos52"]],
+  ["price", ["rsi", "ret5", "ret20", "pos52", "season"]],
   ["company", ["revenue", "earnings", "marketcap", "dividend"]],
 ];
 
@@ -53,9 +54,20 @@ export const DEFAULT_DIR: Record<SortKey, "desc" | "asc"> = {
   default: "asc", score: "desc", health: "desc", volume: "desc", insider: "desc", golden: "desc",
   sqz_run: "desc", sqz_mom: "desc", sqz_fade: "desc",
   rsi: "desc",
-  ret5: "desc", ret20: "desc", pos52: "desc", revenue: "desc", earnings: "asc", marketcap: "desc", dividend: "desc",
+  ret5: "desc", ret20: "desc", pos52: "desc", season: "desc", revenue: "desc", earnings: "asc", marketcap: "desc",
+  dividend: "desc",
   ticker: "asc",
 };
+
+/**
+ * 이번 달 계절성 정렬 값 (2026-12-03) — 최근 10년 이번 달에 비교 기준(SPY · TSX)보다 더 오른 해 비율, 같으면 평균 차이.
+ * 기준 값이 없으면 오른 해 비율 · 평균. 자료가 없으면(전체분석 밖 · 갓 상장) null — 맨 뒤.
+ */
+export function seasonSortValue(info: TickerInfo | null | undefined): number | null {
+  const c = info?.season?.cur;
+  if (!c || !c.n) return null;
+  return c.ew != null ? c.ew / c.n + (c.ex ?? 0) / 100 : c.w / c.n + c.avg / 100;
+}
 
 /** ISB 라벨 순서 (차트 라벨 이름: BUY·REV · ◇ BOTTOM · ◆ TOP · EXIT). 앞의 둘은 바닥(▲), 뒤의 둘은 매도 쪽(▼). */
 export const ISB_LABELS: IsbLabel[] = ["rev", "bottom", "top", "exit"];
@@ -620,6 +632,8 @@ function sortValue(row: ListRow, key: SortKey, sqzTf: SqzTf): number | string | 
       return i?.ret_20d ?? null;
     case "pos52":
       return i?.position_52w ?? null;
+    case "season":
+      return seasonSortValue(i);
     case "revenue":
       return i?.fundamentals?.revenue_growth ?? null;
     case "earnings":

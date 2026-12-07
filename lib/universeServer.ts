@@ -5,7 +5,8 @@ import { DASHBOARD_TAG } from "./dashboard";
 import type { CongressTickersFile } from "./congress";
 import type { DataStatus } from "./dataStatus";
 import type {
-  CongressFeed, CongressTrade, IndVal, MarketSummary, StockDetail, TickerInfo, UniverseKey, UniverseMarket,
+  CongressFeed, CongressTrade, IndVal, MarketSummary, SeasonBlock, SeasonSeries, StockDetail, TickerInfo, UniverseKey,
+  UniverseMarket,
 } from "./types";
 import { isCadListing } from "./format";
 import { CANADA_BASE, UNIVERSE_BASE, UNIVERSE_KEYS, universeBase } from "./universe";
@@ -22,6 +23,7 @@ type StockFile = {
   detail?: StockDetail | null; // 밸류에이션 · 애널리스트 · 분기 실적 (2026-11-03)
   congress?: CongressTrade[]; // 국회의원 거래 신고 12개월 (2026-11-06) — 거래가 있는 종목에만
   splits?: [string, number][]; // 상장 이후 액면분할 [날짜, 비율] 오래된 순 (2026-11-18) — 분할이 있던 종목에만
+  season?: SeasonBlock | null; // 계절성 — 월 수익률 전체 기간 (2026-12-03) · 완성된 달이 12개 넘는 종목에만
 };
 
 /**
@@ -33,13 +35,27 @@ export async function getUniverseExtras(
   ticker: string,
 ): Promise<{
   barDate: string | null; market: string; info: TickerInfo; detail: StockDetail | null; congress: CongressTrade[];
-  splits: [string, number][];
+  splits: [string, number][]; season: SeasonBlock | null;
 } | null> {
   const f = await readStockFile(ticker);
   if (!f) return null;
   // 장중(2026-11-09)이면 하루 등락 · 52주 범위 · 가격을 장중 펄스 값으로 (lib/live.ts)
   return { barDate: f.bar_date, market: f.market, info: await liveInfo(f.info, ticker, f.bar_date),
-    detail: f.detail ?? null, congress: f.congress ?? [], splits: f.splits ?? [] };
+    detail: f.detail ?? null, congress: f.congress ?? [], splits: f.splits ?? [], season: f.season ?? null };
+}
+
+/**
+ * 계절성 비교 기준 (2026-12-03) — market.json 의 season_bench[기호] (SPY · XIC.TO 월 수익률, 각 약 2KB).
+ * 그 종목 시장 파일(캐나다 'ca' → canada-data) 먼저, 없으면 다른 쪽 (번외 캐나다 상장은 미국 파일에 XIC.TO 가 있다).
+ * 밸류에이션 '다른 업종과 비교'와 같은 파일 · 캐시라 두 번 안 받는다. 없거나 못 읽으면 null — 카드에서 '기준 대비'가 꺼진다.
+ */
+export async function getSeasonBench(market: string | null | undefined, sym: string): Promise<SeasonSeries | null> {
+  const order: ("us" | "ca")[] = market === "ca" ? ["ca", "us"] : ["us", "ca"];
+  for (const key of order) {
+    const s = (await getMarketSummaryNight(key))?.season_bench?.[sym];
+    if (s && typeof s.st === "string" && Array.isArray(s.r)) return s;
+  }
+  return null;
 }
 
 /**

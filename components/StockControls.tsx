@@ -201,6 +201,7 @@ export function useStockList(rows: ListRow[], initialTfs: Timeframe[] = ["Daily"
     sqz: rows.some((r) => r.info?.sqzmom),
     isb: rows.some((r) => r.info?.isb != null),
     isbM: rows.some((r) => r.info?.isb?.M), // ISB 월봉 라벨 (2026-11-13 부터 — 그 전 파일엔 없어 '월' 버튼을 숨긴다)
+    season: rows.some((r) => r.info?.season?.cur), // 계절성 (2026-12-03, 전체분석만 — 매수 후보 · 차트 목록엔 없어 정렬을 숨긴다)
   }), [rows]);
 
   const quickOk = (k: QuickKey): boolean =>
@@ -586,6 +587,11 @@ function FilterChips({ ctl }: { ctl: StockListCtl }) {
   );
 }
 
+/** 정렬 칸을 보일지 — 이번 달 계절성은 그 자료가 목록에 있을 때만 (전체분석), 이미 고른 채면 끌 수 있게 남긴다. */
+function sortShown(ctl: StockListCtl, k: SortKey): boolean {
+  return k !== "season" || ctl.has.season || ctl.sort === "season";
+}
+
 /** 막대의 정렬 고르기 상자 + 방향 버튼 — 펼치지 않고 바로 (펼친 칸 '정렬'과 같은 상태). */
 function SortSelect({ ctl, idPrefix }: { ctl: StockListCtl; idPrefix: string }) {
   const { t } = useT();
@@ -599,7 +605,9 @@ function SortSelect({ ctl, idPrefix }: { ctl: StockListCtl; idPrefix: string }) 
           onChange={(e) => ctl.setSortKey(e.target.value as SortKey)}>
           {SORT_GROUPS.map(([g, keys]) => (
             <optgroup key={g} label={L.sortGroups[g]}>
-              {keys.map((k) => <option key={k} value={k}>{L.sorts[k]}</option>)}
+              {keys.filter((k) => sortShown(ctl, k)).map((k) => (
+                <option key={k} value={k} title={k === "season" ? L.seasonSortHelp : undefined}>{L.sorts[k]}</option>
+              ))}
             </optgroup>
           ))}
         </select>
@@ -1044,12 +1052,13 @@ function SortRows({ ctl }: { ctl: StockListCtl }) {
         <div key={line.key} className="adv-row" role="group" aria-label={t.scr.sortRow[line.key]}>
           <span className="adv-row__label">{t.scr.sortRow[line.key]}</span>
           <div className="adv-row__body">
-            {line.groups.flatMap((g) => groups.get(g) ?? []).map((k) => {
+            {line.groups.flatMap((g) => groups.get(g) ?? []).filter((k) => sortShown(ctl, k)).map((k) => {
               const on = ctl.sort === k;
               const sqz = isSqzSort(k) ? (k as "sqz_run" | "sqz_mom" | "sqz_fade") : null;
               const title = sqz
                 ? `${L.sqzSortHelp[sqz]} (${L.sqzTfLong[tf]})\n${L.sqzNote}`
-                : on && !plain ? L.dirAria : undefined;
+                : k === "season" ? L.seasonSortHelp + (on && !plain ? `\n${L.dirAria}` : "")
+                  : on && !plain ? L.dirAria : undefined;
               return (
                 <button key={k} type="button" className="pill" aria-pressed={on} title={title} onClick={() => ctl.pickSort(k)}>
                   {sqz ? `SQZ ${L.sortShort[sqz]}` : L.sorts[k]}

@@ -131,7 +131,21 @@ export type TickerInfo = {
   live_scale?: number | null;
   /** 최근 90일 안 액면분할 (Project_1 universe split_fields, 2026-11-18) — 4.0 = 4:1, 0.0333 = 1:30 병합 */
   split?: { date: string; ratio: number } | null;
+  /** 계절성 — 이번 달 · 다음 달의 최근 10년 (2026-12-03, 전체분석만 · 표시 전용). 예전 파일 · 갓 상장한 종목엔 없다 */
+  season?: SeasonNow | null;
 };
+
+/**
+ * 계절성 (2026-12-03, Project_1 web_export/seasonality.py · 표시 전용 — 점수 · PT 와 무관).
+ * 목록 칸: 그 달(m = 1~12)을 최근 10년(올해를 뺀 완성된 해)에서 — n = 해 수 · avg = 평균 수익률 · w = 오른 해 ·
+ * ex = 비교 기준(미국 SPY · 캐나다 XIC.TO) 대비 평균 · ew = 기준보다 더 오른 해 (기준 값이 모자라면 null).
+ */
+export type SeasonStat = { m: number; n: number; avg: number; w: number; ex: number | null; ew: number | null };
+export type SeasonNow = { cur: SeasonStat | null; next: SeasonStat | null };
+/** 월 수익률 전체 기간 — st 달('YYYY-MM')부터 지난달까지 (bp = 0.01%, 빈 달 null), mtd = 이번 달 지금까지 (bp). */
+export type SeasonSeries = { st: string; r: (number | null)[]; mtd: number | null };
+/** 종목 파일 season — b = 비교 기준 기호, asof = 기준일 (이번 달 = 이 날짜의 달, 월말 종가 · 배당 · 분할 반영). */
+export type SeasonBlock = SeasonSeries & { b: string; asof: string | null };
 
 /**
  * 장중 펄스 표시 (2026-11-09, lib/live.ts) — live = 장중 (15분마다), closing = 16:20 마감 펄스 (밤 분석 전 잠정).
@@ -256,6 +270,8 @@ export type MarketSummary = {
   live?: LiveMark | null;
   /** 업종 · 섹터 · 시장 전체 밸류에이션 중앙값 (2026-11-09 추가 — 예전 파일엔 없다) */
   ind_val?: IndVal | null;
+  /** 계절성 비교 기준 월 수익률 (2026-12-03) — 미국 파일 SPY · XIC.TO, 캐나다 파일 XIC.TO. 예전 파일엔 없다 */
+  season_bench?: Record<string, SeasonSeries> | null;
 };
 export type MegaEarning = { t: string; name: string | null; cap: number; date: string; timing: "amc" | "bmo" | null };
 

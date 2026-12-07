@@ -7,6 +7,7 @@ import { AnalystCard, ValuationCard } from "@/components/InvestPanels";
 import { MoveWhy, VolumeLine } from "@/components/MoveWhy";
 import { NoData } from "@/components/NoData";
 import { QuarterCard } from "@/components/QuarterCharts";
+import { SeasonCard } from "@/components/SeasonCard";
 import { FinCard, SecCard, SourcesCard, SqzCard, TechCard } from "@/components/StockCards";
 import { StockCharts } from "@/components/StockCharts";
 import { StockHead, type VerdictItem } from "@/components/StockHead";
@@ -15,9 +16,10 @@ import { daysBetween, isSoon } from "@/lib/earnings";
 import { fmtDate, gradeTone, healthText, isCadListing, pct, pp, todayToronto, tone, universeHref, usd } from "@/lib/format";
 import { term } from "@/lib/i18n";
 import { getT } from "@/lib/lang";
+import { earnMonths } from "@/lib/season";
 import { NO_INDEX } from "@/lib/siteUrl";
 import type { Valuation } from "@/lib/types";
-import { getCongressFeed, getIndVal, getUniverseExtras, getUniverseStock } from "@/lib/universeServer";
+import { getCongressFeed, getIndVal, getSeasonBench, getUniverseExtras, getUniverseStock } from "@/lib/universeServer";
 
 export const revalidate = 1800;
 
@@ -125,7 +127,12 @@ export default async function StockPage({ params }: Props) {
     ? { ...uni.detail, valuation: scaleValuation(uni.detail.valuation, scale) }
     : uni?.detail ?? null;
   // 밸류에이션 '다른 업종과 비교' (2026-11-09) — 그 시장 market.json 의 업종 · 섹터 · 시장 전체 중앙값 (없으면 고르기 없음)
-  const indVal = detail?.valuation ? await getIndVal(uni?.market) : null;
+  // 계절성 비교 기준 (2026-12-03) — 같은 market.json 의 season_bench (SPY · XIC.TO)
+  const season = uni?.season ?? null;
+  const [indVal, seasonBench] = await Promise.all([
+    detail?.valuation ? getIndVal(uni?.market) : null,
+    season ? getSeasonBench(uni?.market, season.b) : null,
+  ]);
   const holdings = data.accounts.flatMap((a) =>
     a.positions.filter((p) => p.ticker === ticker).map((p) => ({ label: term(lang, a.label), p })),
   );
@@ -271,6 +278,13 @@ export default async function StockPage({ params }: Props) {
               next={{ ...quarters.next, date: quarters.next.date ?? info?.earnings_date ?? null }} />
           )}
         </div>
+      )}
+
+      {/* 계절성 (2026-12-03) — 한 줄 전체. 실적 달 = 분기 실적 EPS 발표일(최근 8번) · 실적 반응일 */}
+      {season && (
+        <SeasonCard ticker={ticker} block={season} bench={seasonBench}
+          earn={earnMonths([...(detail?.quarters?.eps ?? []).map((q) => q.date),
+            ...(moveInfo?.earnings_move?.last ?? []).map((x) => x[0])])} />
       )}
 
       {/* ③ 미국 상장 — 두 기둥: 핵심 재무 요약 · 거래량 · 왜 움직였나 + 뉴스 | 내부자 · 국회의원 · SEC 공시 · 자료 출처.

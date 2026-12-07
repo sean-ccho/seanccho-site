@@ -93,6 +93,12 @@ function sortFigure(info: TickerInfo | null, key: SortKey, t: Dict, lang: Lang, 
       return { text: pct(info.ret_5d), cls: tone(info.ret_5d) };
     case "pos52":
       return { text: pct(info.position_52w, 0, false) };
+    case "season": {
+      // 최근 10년 이번 달 — 기준(SPY · TSX)보다 더 오른 해 / 해 수, 색 = 평균 차이 (기준이 없으면 오른 해 · 평균)
+      const c = info.season?.cur;
+      if (!c) return { text: "—" };
+      return { text: t.list.seasonFig(c.ew ?? c.w, c.n), cls: tone(c.ex ?? c.avg) };
+    }
     case "revenue":
       return { text: pct(info.fundamentals?.revenue_growth), cls: tone(info.fundamentals?.revenue_growth) };
     case "earnings":

@@ -3,6 +3,7 @@
 
 import type { HealthItemKey } from "./health";
 import { isLang, LANG_COOKIE, type Lang } from "./langCode";
+import type { SeasonRead } from "./season";
 
 export { isLang, LANG_COOKIE, type Lang };
 
@@ -1387,12 +1388,16 @@ const ko = {
       ret5: "5일 수익률",
       ret20: "20일 수익률",
       pos52: "52주 위치",
+      season: "이번 달 계절성",
       revenue: "매출 성장",
       earnings: "실적 발표일",
       marketcap: "시가총액",
       dividend: "배당률",
       ticker: "티커",
     },
+    // 계절성 정렬 (2026-12-03) — 고르기 상자 · 알약 title, 목록 오른쪽 숫자 '8/10' 의 뜻
+    seasonSortHelp: "최근 10년 이번 달에 비교 기준(미국 SPY · 캐나다 TSX)보다 더 오른 해 순 — 같으면 평균 차이 순. 수천 종목을 줄 세우면 우연만으로도 10번 중 8~9번 이긴 종목이 꽤 나와요 (표시 전용 · 매매 점수와 무관).",
+    seasonFig: (ew: number, n: number) => `${ew}/${n}년`,
     // 펼친 정렬 칸: 묶음 이름 · 묶음 안 짧은 이름 (스퀴즈는 묶음 제목에 봉이 붙어서 'SQZ'·봉을 뺀다) · 방향
     sortGroups: { basic: "기본", flow: "수급·신호", sqz: "스퀴즈", price: "가격 흐름", company: "기업" },
     sortShort: { sqz_run: "압축 기간", sqz_mom: "모멘텀 세기", sqz_fade: "힘 빠짐 기간" },
@@ -2131,6 +2136,104 @@ const ko = {
     back: "오늘 화면으로",
     toAccount: "내 계좌",
     toAdmin: "관리",
+  },
+  // 종목 상세 '계절성' 카드 (2026-12-03, components/SeasonCard · lib/season) — 야후 Seasonality 처럼, 우연 범위를 같이
+  season: {
+    title: "계절성",
+    periodAria: "기간",
+    basisAria: "비교 기준",
+    viewAria: "보기",
+    period: (p: number | "all") => (p === "all" ? "전체" : `${p}년`),
+    periodNA: (n: number) => `완성된 해가 ${n}년뿐이에요`,
+    raw: "수익률",
+    vs: (b: string) => `${b} 대비`,
+    benchNA: "비교 기준 자료가 없어요",
+    benchSelf: "지수 자체라 비교할 기준이 없어요",
+    views: { bars: "월별 평균", path: "한 해 흐름", heat: "연도별 표" },
+    mon: (m: number) => `${m + 1}월`,
+    monTiny: (m: number) => String(m + 1),
+    span: (all: boolean, n: number, a: number, b: number) => `${all ? "전체" : "최근"} ${n}년 (${a}–${b})`,
+    desc: (span: string, ex: boolean, b: string, y: number) =>
+      `${span} · 같은 달끼리 평균 · ${ex ? `월 수익률 − 같은 달 ${b} 수익률` : "월말 종가 기준 (배당 · 분할 반영)"} · 올해(${y})는 평균에 넣지 않고 따로 표시`,
+    wins: (w: number, n: number, ex: boolean, b: string) => (ex ? `${n}번 중 ${w}번 ${b}보다 위` : `${n}번 중 ${w}번 상승`),
+    tileCur: (m: string) => `이번 달 · ${m}`,
+    tileNext: (m: string) => `다음 달 · ${m}`,
+    tileBest: (ex: boolean, b: string) => (ex ? `${b}보다 가장 강했던 달` : "가장 강했던 달"),
+    tileWorst: (ex: boolean, b: string) => (ex ? `${b}보다 가장 약했던 달` : "가장 약했던 달"),
+    mtd: (md: string, v: string) => `올해 ${md}까지 ${v}`,
+    flag: { hi: "▲ 우연 범위 위", lo: "▼ 우연 범위 아래", in: "우연 범위 안" },
+    read: (o: SeasonRead) => {
+      const head = o.ex
+        ? `${o.span} ${o.t}의 ${o.b} 대비 성적은 ${o.best.m}이 가장 좋았고(평균 ${o.best.avg}, ${o.best.n}번 중 ${o.best.w}번 앞섬) ${o.worst.m}이 가장 나빴습니다(평균 ${o.worst.avg}).`
+        : `${o.span} ${o.t}의 가장 강한 달은 ${o.best.m}(평균 ${o.best.avg}, ${o.best.n}번 중 ${o.best.w}번 상승), 가장 약한 달은 ${o.worst.m}(평균 ${o.worst.avg})입니다.`;
+      const cur = o.cur ? ` 이번 달 ${o.cur.m}은 평균 ${o.cur.avg}, ${o.cur.n}번 중 ${o.cur.w}번 ${o.ex ? "앞섰" : "올랐"}습니다.` : "";
+      const sig = o.sig.length
+        ? ` 우연 범위를 벗어난 달은 ${o.sig.map((s) => `${s.m}(${s.hi ? "높음" : "낮음"})`).join(", ")}입니다. 12달을 한꺼번에 보면 한 달쯤은 우연으로도 벗어날 수 있어요.`
+        : " 12달 모두 우연 범위 안이라, 뚜렷한 계절 패턴으로 보기는 어렵습니다.";
+      return head + cur + sig;
+    },
+    rowWins: (ex: boolean): string => (ex ? "앞선 해" : "오른 해"),
+    rowEarn: "실적",
+    earnTag: "실적",
+    legend: {
+      up: "평균 상승",
+      down: "평균 하락",
+      upEx: "평균 앞섬",
+      downEx: "평균 뒤처짐",
+      band: "우연 범위 (90%)",
+      mtd: (m: string) => `올해 ${m} 지금까지`,
+    },
+    barsSub: (n: number, ex: boolean, b: string) => `막대 = 같은 달 ${n}번의 평균 · 아래 % = ${ex ? `${b}보다 더 오른` : "오른"} 해의 비율`,
+    barsAria: (t: string, span: string) => `${t} 월별 평균 수익률, ${span}`,
+    slotAria: (m: string, avg: string, w: number, n: number) => `${m} 평균 ${avg}, ${n}번 중 ${w}번`,
+    tip: {
+      avg: "평균",
+      avgEx: (b: string) => `평균 (${b} 대비)`,
+      med: "중앙값",
+      wins: (ex: boolean, b: string) => (ex ? `${b}보다 더 오른 해` : "오른 해"),
+      best: (y: number) => `최고 (${y})`,
+      worst: (y: number) => `최저 (${y})`,
+      other: (ex: boolean, b: string, t: string) => (ex ? `${t} 자체 평균` : `${b} 평균`),
+      mtd: (md: string) => `올해 ${md}까지`,
+      earn: "최근 2년 이 달에 실적 발표가 있었어요",
+      none: "자료 없음",
+    },
+    path: {
+      avg: "평년 평균",
+      band: "평년 중간 50%",
+      cur: (y: number) => `올해 ${y}`,
+      curTo: (md: string) => `올해 (${md}까지)`,
+      start: "연초",
+      end: (m: string) => `${m} 말까지`,
+      none: "12달이 다 있는 해가 없어 그릴 수 없어요",
+      sub: (n: number, a: number, b: number, ex: boolean, bench: string) =>
+        `1월 1일을 0으로 둔 누적 ${ex ? `${bench} 대비 ` : ""}수익률 · 평년 = 12달이 다 있는 ${n}개 해 (${a}–${b})`,
+      aria: "한 해 흐름 — 좌우 화살표로 달을 옮겨 보세요",
+    },
+    heat: {
+      year: "연도",
+      annual: "연간",
+      now: "올해",
+      sub: (ex: boolean, b: string) =>
+        `칸 = 그 달 ${ex ? `${b} 대비 ` : ""}수익률 (%${ex ? "p" : ""}) · 연간 = 1~12월 복리 · 점선 = 아직 진행 중`,
+      more: (n: number) => `모두 보기 (${n}년 + 올해)`,
+      less: "최근 10년만 보기",
+      cell: (y: number, m: string, v: string) => `${y}년 ${m} ${v}`,
+    },
+    table: {
+      toggle: "월별 숫자 표로 보기",
+      month: "달",
+      avg: "평균",
+      med: "중앙값",
+      wins: (ex: boolean): string => (ex ? "앞선 해" : "오른 해"),
+      best: "최고",
+      worst: "최저",
+      now: "이번 달",
+    },
+    noteBand: (n: number) =>
+      `우연 범위 — 계절성이 전혀 없어도 같은 달 ${n}번의 평균이 90% 확률로 들어오는 범위 (모든 달의 평균 ± 1.645 × 표준편차 ÷ √해 수). 띠를 벗어나야 '그 달만의 특징'일 수 있어요.`,
+    noteEarn: "실적 = 최근 2년 동안 실적 발표가 있었던 달 — 그 달의 큰 움직임은 계절보다 실적 때문일 수 있어요.",
+    noteUse: "표시 전용 — S&P 500 으로 시험해 보니 과거 같은 달 성적이 좋은 종목이 그해 그 달에도 앞선 정도가 2011–2018 월 +0.6%p 에서 2019 이후 거의 0 이라 매매 점수에는 넣지 않았어요.",
   },
 };
 
@@ -3476,12 +3579,15 @@ const en: Dict = {
       ret5: "5-day return",
       ret20: "20-day return",
       pos52: "52-week position",
+      season: "This month's seasonality",
       revenue: "Revenue growth",
       earnings: "Earnings date",
       marketcap: "Market cap",
       dividend: "Dividend yield",
       ticker: "Ticker",
     },
+    seasonSortHelp: "Years in the last 10 when this month beat the benchmark (SPY in the US, TSX in Canada), then by the average gap. Line up thousands of stocks and plenty will beat it 8–9 times out of 10 by pure chance (display only, not part of any trading score).",
+    seasonFig: (ew: number, n: number) => `${ew}/${n} yrs`,
     sortGroups: { basic: "Basics", flow: "Flow & signals", sqz: "Squeeze", price: "Price action", company: "Company" },
     sortShort: { sqz_run: "Squeeze length", sqz_mom: "Momentum", sqz_fade: "Fading length" },
     dirLabel: "Direction",
@@ -4211,6 +4317,103 @@ const en: Dict = {
     back: "Back to Today",
     toAccount: "My account",
     toAdmin: "Admin",
+  },
+  season: {
+    title: "Seasonality",
+    periodAria: "Period",
+    basisAria: "Compare with",
+    viewAria: "View",
+    period: (p: number | "all") => (p === "all" ? "All" : `${p}Y`),
+    periodNA: (n: number) => `Only ${n} complete years of data`,
+    raw: "Return",
+    vs: (b: string) => `vs ${b}`,
+    benchNA: "No benchmark data",
+    benchSelf: "This is the benchmark itself",
+    views: { bars: "Monthly average", path: "Year path", heat: "By year" },
+    mon: (m: number) => ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m],
+    monTiny: (m: number) => "JFMAMJJASOND"[m],
+    span: (all: boolean, n: number, a: number, b: number) => `${all ? "All" : "Last"} ${n} years (${a}–${b})`,
+    desc: (span: string, ex: boolean, b: string, y: number) =>
+      `${span} · average of the same month · ${ex ? `monthly return − ${b}'s return that month` : "month-end close (dividends and splits adjusted)"} · this year (${y}) is shown separately, not averaged in`,
+    wins: (w: number, n: number, ex: boolean, b: string) => (ex ? `ahead of ${b} ${w} of ${n} years` : `up ${w} of ${n} years`),
+    tileCur: (m: string) => `This month · ${m}`,
+    tileNext: (m: string) => `Next month · ${m}`,
+    tileBest: (ex: boolean, b: string) => (ex ? `Best month vs ${b}` : "Strongest month"),
+    tileWorst: (ex: boolean, b: string) => (ex ? `Worst month vs ${b}` : "Weakest month"),
+    mtd: (md: string, v: string) => `this year to ${md}: ${v}`,
+    flag: { hi: "▲ Above chance range", lo: "▼ Below chance range", in: "Within chance range" },
+    read: (o: SeasonRead) => {
+      const head = o.ex
+        ? `${o.span}: ${o.t} did best against ${o.b} in ${o.best.m} (avg ${o.best.avg}, ahead ${o.best.w} of ${o.best.n} years) and worst in ${o.worst.m} (avg ${o.worst.avg}).`
+        : `${o.span}: ${o.t}'s strongest month was ${o.best.m} (avg ${o.best.avg}, up ${o.best.w} of ${o.best.n} years) and its weakest was ${o.worst.m} (avg ${o.worst.avg}).`;
+      const cur = o.cur ? ` This month (${o.cur.m}) averaged ${o.cur.avg}, ${o.ex ? "ahead" : "up"} ${o.cur.w} of ${o.cur.n} years.` : "";
+      const sig = o.sig.length
+        ? ` Outside the chance range: ${o.sig.map((s) => `${s.m} (${s.hi ? "high" : "low"})`).join(", ")}. With 12 months, about one can land outside by luck alone.`
+        : " All 12 months sit inside the chance range, so there's no clear seasonal pattern.";
+      return head + cur + sig;
+    },
+    rowWins: (ex: boolean) => (ex ? "Ahead" : "Up yrs"),
+    rowEarn: "Earnings",
+    earnTag: "E",
+    legend: {
+      up: "Avg up",
+      down: "Avg down",
+      upEx: "Avg ahead",
+      downEx: "Avg behind",
+      band: "Chance range (90%)",
+      mtd: (m: string) => `${m} so far this year`,
+    },
+    barsSub: (n: number, ex: boolean, b: string) => `Bar = average of ${n} years · % below = share of years ${ex ? `ahead of ${b}` : "up"}`,
+    barsAria: (t: string, span: string) => `${t} average monthly return, ${span}`,
+    slotAria: (m: string, avg: string, w: number, n: number) => `${m} average ${avg}, ${w} of ${n} years`,
+    tip: {
+      avg: "Average",
+      avgEx: (b: string) => `Average (vs ${b})`,
+      med: "Median",
+      wins: (ex: boolean, b: string) => (ex ? `Years ahead of ${b}` : "Years up"),
+      best: (y: number) => `Best (${y})`,
+      worst: (y: number) => `Worst (${y})`,
+      other: (ex: boolean, b: string, t: string) => (ex ? `${t} itself` : `${b} average`),
+      mtd: (md: string) => `This year to ${md}`,
+      earn: "Earnings were reported in this month in the last 2 years",
+      none: "No data",
+    },
+    path: {
+      avg: "Typical year",
+      band: "Middle 50% of years",
+      cur: (y: number) => `This year ${y}`,
+      curTo: (md: string) => `This year (to ${md})`,
+      start: "Jan 1",
+      end: (m: string) => `End of ${m}`,
+      none: "No year has all 12 months, so there's nothing to draw",
+      sub: (n: number, a: number, b: number, ex: boolean, bench: string) =>
+        `Cumulative ${ex ? `return vs ${bench}` : "return"} from Jan 1 · typical year = ${n} complete years (${a}–${b})`,
+      aria: "Year path — use the left and right arrow keys to move between months",
+    },
+    heat: {
+      year: "Year",
+      annual: "Year",
+      now: "Now",
+      sub: (ex: boolean, b: string) =>
+        `Cell = that month's ${ex ? `return vs ${b}` : "return"} (%${ex ? " pts" : ""}) · Year = Jan–Dec compounded · dashed = still in progress`,
+      more: (n: number) => `Show all (${n} years + this year)`,
+      less: "Show the last 10 years",
+      cell: (y: number, m: string, v: string) => `${m} ${y} ${v}`,
+    },
+    table: {
+      toggle: "Show the monthly numbers as a table",
+      month: "Month",
+      avg: "Average",
+      med: "Median",
+      wins: (ex: boolean) => (ex ? "Years ahead" : "Years up"),
+      best: "Best",
+      worst: "Worst",
+      now: "this month",
+    },
+    noteBand: (n: number) =>
+      `Chance range — where the average of ${n} same-month returns lands 90% of the time even with no seasonality at all (mean of all months ± 1.645 × st. dev. ÷ √years). Only a bar outside the band hints at something specific to that month.`,
+    noteEarn: "Earnings = months with an earnings report in the last 2 years — big moves in those months may come from earnings rather than the season.",
+    noteUse: "Display only — tested on the S&P 500, stocks with a strong past record in a month beat others that month by about +0.6 pts a month in 2011–2018 but by almost nothing since 2019, so it is not part of any trading score.",
   },
 };
 
